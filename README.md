@@ -1,6 +1,12 @@
-# Selenium grab screenshot
+# BrowserScreenshot
 
-This Bun script launches a headless Chromium instance with Puppeteer, waits for a page to finish loading, and saves a full-page screenshot.
+<center>
+
+| Branch | Build Status |
+| :----- | :-----------: |
+| main | [![Release Binaries](https://github.com/lukeparkerbg/browser_screenshot/actions/workflows/release.yml/badge.svg?branch=main)](https://github.com/lukeparkerbg/browser_screenshot/actions/workflows/release.yml)  |
+
+</center>
 
 ## Setup
 
