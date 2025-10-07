@@ -1,0 +1,79 @@
+name: Release Binaries
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build ${{ matrix.file_name }}
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+    strategy:
+      matrix:
+        include:
+          - os: ubuntu-latest
+            target: bun-linux-x64
+            file_name: browser_screenshot-linux-x64
+            outfile: dist/browser_screenshot-linux-x64
+          - os: ubuntu-latest
+            target: bun-linux-aarch64
+            file_name: browser_screenshot-linux-aarch64
+            outfile: dist/browser_screenshot-linux-aarch64
+          - os: macos-latest
+            target: bun-darwin-x64
+            file_name: browser_screenshot-macos-x64
+            outfile: dist/browser_screenshot-macos-x64
+          - os: macos-latest
+            target: bun-darwin-arm64
+            file_name: browser_screenshot-macos-arm64
+            outfile: dist/browser_screenshot-macos-arm64
+          - os: windows-latest
+            target: bun-windows-x64
+            file_name: browser_screenshot-windows-x64.exe
+            outfile: dist/browser_screenshot-windows-x64.exe
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v1
+        with:
+          bun-version: latest
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+      - name: Prepare output directory
+        run: mkdir -p dist
+      - name: Build executable
+        run: bun build --compile --target=${{ matrix.target }} ./index.ts --outfile ${{ matrix.outfile }}
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.file_name }}
+          path: ${{ matrix.outfile }}
+          if-no-files-found: error
+
+  release:
+    needs: build
+    runs-on: ubuntu-latest
+    if: startsWith(github.ref, 'refs/tags/')
+    permissions:
+      contents: write
+    steps:
+      - name: Download artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+      - name: Publish release
+        uses: softprops/action-gh-release@v1
+        with:
+          files: dist/*
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
